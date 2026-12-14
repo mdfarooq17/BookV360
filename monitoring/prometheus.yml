@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: kubernetes-cadvisor
+    scheme: https
+    metrics_path: /api/v1/nodes/docker-desktop/proxy/metrics/cadvisor
+
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/prometheus-token.txt
+
+    tls_config:
+      ca_file: /etc/prometheus/kubernetes-ca.crt
+      server_name: kubernetes.docker.internal
+
+    static_configs:
+      - targets: ['host.docker.internal:6443']

@@ -3,3 +3,5 @@
 .vs/
 *.user
 appsettings.Local.json
+
+monitoring/prometheus-token.txt
