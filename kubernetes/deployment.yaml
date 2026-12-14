@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bookv360
+  labels:
+    app: bookv360
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: bookv360
+  template:
+    metadata:
+      labels:
+        app: bookv360
+    spec:
+      containers:
+        - name: bookv360
+          image: bookv360:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5080
+          envFrom:
+            - secretRef:
+                name: bookv360-secret
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5080"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+          startupProbe:
+            tcpSocket:
+              port: 5080
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5080
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 5080
+            periodSeconds: 15
