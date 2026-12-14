@@ -19,3 +19,5 @@ Reuses previous simple server and shared UI, not exact V7 design. One stadium mo
 
 ## Layers
 MAUI and Shared Razor UI -> API endpoints -> Business services -> Data repository -> PostgreSQL. Models contains shared request records. BookingService coordinates the transaction; SQL commands live in BookingRepository and SqlRepository. Identity uses EF Core; booking data uses Npgsql directly. Minimal API endpoints are retained rather than MVC controllers. Six projects including the shared UI library.
+
+CI/CD automatic deployment test.
