@@ -1,0 +1,37 @@
+﻿@inject HttpClient Http
+@inject IJSRuntime JS
+<div class="shell"><header><strong>Book<span>V360</span></strong><nav><button @onclick='()=>Load("events")'>Explore</button><button @onclick='()=>Load("bookings")'>My tickets</button><button @onclick='()=>Load("admin/events")'>Admin</button><button @onclick='()=>page="login"'>Account</button></nav></header>
+@if(page=="login") {<section><h1>Your account</h1><input placeholder="Email" @bind="email"/><input type="password" placeholder="Password" @bind="password"/><button @onclick="Login">Sign in</button><button @onclick="Register">Register</button></section>}
+else if(page=="events") {<section class="hero"><input placeholder="Search matches" @bind="search" @bind:event="oninput"/><h1>Find your next match.</h1><p>Visualize your experience before booking.</p></section><div class="grid">@foreach(var e in data.Where(x=>x.ToString().Contains(search,StringComparison.OrdinalIgnoreCase))){<article><img src="@Val(e,"image")"/><div><small>@Val(e,"sport")</small><h2>@Val(e,"title")</h2><p>@Val(e,"venue") Â· @Val(e,"city")</p><p>@Val(e,"starts")</p><p>Economy / Business / VIP: @Val(e,"prices") PKR</p><button @onclick='()=>Stadium(Val(e,"id"))'>Explore 3D & book</button></div></article>}</div>}
+else
+{
+
+    <section>
+        <h1>@(page)</h1>@if(page.StartsWith("admin")){
+        <nav>@foreach(var k in new[]{"events","bookings","users","requests"}){
+            <button @onclick='() => Load("admin/" + k)'>@k</button>
+        }
+    </nav>@if(page=="admin/events") {
+    <h2>Create or edit event</h2><label>Match title<input @bind="title" /></label><label>Venue<input @bind="venue" /></label><label>Sport<input @bind="sport" /></label><label>City<input @bind="city" /></label><label>Country<input @bind="country" /></label><label>Tournament<input @bind="tournament" /></label><label>Image URL<input @bind="image" /></label><label>Start (UTC)<input type="datetime-local" @bind="starts" /></label><label>End (UTC)<input type="datetime-local" @bind="ends" /></label><label>Economy price<input type="number" @bind="economy" /></label><label>Business price<input type="number" @bind="business" /></label><label>VIP price<input type="number" @bind="vip" /></label><label>Published <input type="checkbox" @bind="enabled" /></label><button @onclick="SaveEvent">Save event</button> <button @onclick="ResetEvent">New event</button>
+}
+@if(page=="admin/events"){<h2>Payment instructions</h2><textarea @bind="payment"></textarea><button @onclick="SavePayment">Save payment instructions</button>}}
+@foreach(var e in data){<article class="record">@foreach(var f in e.EnumerateObject()){if(f.Name=="proof"){<img class="proof" src="@f.Value.GetString()"/>}else{<p><b>@f.Name</b> @f.Value.ToString()</p>}}@if(page=="admin/events"){<button @onclick="()=>EditEvent(e)">Edit event</button>}@if(page=="admin/bookings"&&Val(e,"status")=="Pending"){<button @onclick='()=>Decide(Val(e,"id"),"Approved")'>Approve</button><button @onclick='()=>Decide(Val(e,"id"),"Rejected")'>Reject</button>}</article>}
+@if(page=="bookings"){<textarea placeholder="Request a change" @bind="request"></textarea><button @onclick="Request">Submit request</button>}</section>}
+<p role="status">@message</p></div>
+@code {
+ Guid eventId; string title="",venue="Old Trafford",sport="Football",city="Manchester",country="United Kingdom",tournament="",image="",payment=""; DateTime starts=DateTime.UtcNow.AddDays(1),ends=DateTime.UtcNow.AddDays(1).AddHours(3); decimal economy=1500,business=3500,vip=7500; bool enabled=true;
+ void ResetEvent(){eventId=Guid.Empty;title="";}
+ void EditEvent(JsonElement e){eventId=Guid.Parse(Val(e,"id"));title=Val(e,"title");venue=Val(e,"venue");sport=Val(e,"sport");city=Val(e,"city");country=Val(e,"country");tournament=Val(e,"tournament");image=Val(e,"image");starts=DateTimeOffset.Parse(Val(e,"starts")).UtcDateTime;ends=DateTimeOffset.Parse(Val(e,"ends")).UtcDateTime;var p=e.GetProperty("prices").EnumerateArray().Select(x=>x.GetDecimal()).ToArray();economy=p[0];business=p[1];vip=p[2];enabled=e.GetProperty("enabled").GetBoolean();}
+ async Task SaveEvent(){try{var r=await Http.PostAsJsonAsync("api/admin/events",new{id=eventId,title,venue,sport,city,country,tournament,image,starts=new DateTimeOffset(DateTime.SpecifyKind(starts,DateTimeKind.Utc)),ends=new DateTimeOffset(DateTime.SpecifyKind(ends,DateTimeKind.Utc)),prices=new[]{economy,business,vip},enabled});if(r.IsSuccessStatusCode){await Load("admin/events");message="Event saved.";}else message=await r.Content.ReadAsStringAsync();}catch(Exception ex){message=ex.Message;}}
+ async Task SavePayment(){var r=await Http.PostAsJsonAsync("api/admin/payment",new{message=payment});message=r.IsSuccessStatusCode?"Saved.":"Unable to save.";}
+ string page="events",email="",password="",token="",message="",search="",request="",action="events",payload=""; List<JsonElement> data=new();
+ protected override async Task OnInitializedAsync()=>await Load("events");
+ string Val(JsonElement e,string k)=>e.TryGetProperty(k,out var v)?v.ToString():"";
+ async Task Load(string p){page=p;data.Clear();try{data=await Http.GetFromJsonAsync<List<JsonElement>>("api/"+p)??new();message="";}catch(Exception e){message=e.Message;}}
+ async Task Login(){try{var r=await Http.PostAsJsonAsync("auth/login?useCookies=false",new{email,password});r.EnsureSuccessStatusCode();var j=await r.Content.ReadFromJsonAsync<JsonElement>();token=Val(j,"accessToken");Http.DefaultRequestHeaders.Authorization=new("Bearer",token);message="Signed in";await Load("events");}catch(Exception e){message=e.Message;}}
+ async Task Register(){var r=await Http.PostAsJsonAsync("auth/register",new{email,password});message=r.IsSuccessStatusCode?"Registered. Sign in now.":await r.Content.ReadAsStringAsync();}
+ async Task Stadium(string id){if(token==""){page="login";return;}await JS.InvokeVoidAsync("bvOpen",new Uri(Http.BaseAddress!,"stadium.html?event="+id).ToString(),token);}
+ 
+ async Task Decide(string id,string d){var r=await Http.PostAsync($"api/admin/bookings/{id}/{d}",null);message=r.StatusCode.ToString();await Load(page);}
+ async Task Request(){var r=await Http.PostAsJsonAsync("api/requests",new{message=request});message=r.StatusCode.ToString();}
+}

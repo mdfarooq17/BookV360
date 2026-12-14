@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <a class="brand" href="/admin">Book<span>V360</span></a>
+        <nav aria-label="Admin navigation">
+            <NavLink href="/admin" Match="NavLinkMatch.All">Dashboard</NavLink>
+            <NavLink href="/admin/events">Events</NavLink>
+            <NavLink href="/admin/bookings">Bookings</NavLink>
+            <NavLink href="/admin/payments">Payments</NavLink>
+            <NavLink href="/admin/users">Users</NavLink>
+            <NavLink href="/admin/reports">Reports</NavLink>
+        </nav>
+    </aside>
+    <section class="admin-content"><header class="admin-topbar"><span>Operations console</span><a href="/">View customer site</a></header><main>@Body</main></section>
+</div>

@@ -1,0 +1,46 @@
+@page "/events"
+@layout Layouts.CustomerLayout
+@inject HttpClient Http
+<PageTitle>Explore events | BookV360</PageTitle>
+<section class="page-heading"><p class="eyebrow">Find your next experience</p><h1>Explore events</h1><p>Search real availability across the BookV360 event calendar.</p></section>
+<div class="filters"><label>Search<input @bind="search" @bind:event="oninput" placeholder="Event, team, tournament or venue" /></label><label>Sport<input @bind="sport" @bind:event="oninput" placeholder="Any sport" /></label><button class="button button-primary" @onclick="Load">Search</button></div>
+@if (loading) { <div class="skeleton-grid"><div class="skeleton-card"></div><div class="skeleton-card"></div></div> }
+else if (!string.IsNullOrEmpty(error)) { <div class="page-state"><h2>Could not load events</h2><p>@error</p></div> }
+else if (events.Count == 0) { <div class="page-state"><h2>No events found</h2><p>Try changing your search or check back soon.</p></div> }
+else
+{
+    <div class="event-grid">
+        @foreach (var item in events)
+        {
+            <EventCard Id="@Id(item)"
+                       Title='@Text(item, "title")'
+                       Tournament='@Text(item, "tournament")'
+                       Venue='@Text(item, "venue")'
+                       City='@Text(item, "city")'
+                       Sport='@Text(item, "sport")'
+                       Image='@Text(item, "image")'
+                       Starts='@Date(item, "starts")'
+                       Prices="@Prices(item)" />
+        }
+    </div>
+    <div class="pagination">
+        <button class="button button-secondary" disabled="@(page <= 1)" @onclick="Previous">Previous</button>
+        <span>Page @(page) of @Math.Max(1, totalPages)</span>
+        <button class="button button-secondary" disabled="@(page >= totalPages)" @onclick="Next">Next</button>
+    </div>
+}
+
+@code {
+    private List<Dictionary<string, object?>> events = [];
+    private string search = "", sport = "", error = "";
+    private int page = 1, totalPages;
+    private bool loading;
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load() { loading = true; error = ""; try { var url = $"api/events?page={page}&pageSize=10&search={Uri.EscapeDataString(search)}&sport={Uri.EscapeDataString(sport)}"; var result = await Http.GetFromJsonAsync<EventPage>(url); events = result?.Items.ToList() ?? []; totalPages = result?.TotalPages ?? 0; } catch { error = "Please try again in a moment."; } finally { loading = false; } }
+    private async Task Previous() { if (page > 1) { page--; await Load(); } }
+    private async Task Next() { if (page < totalPages) { page++; await Load(); } }
+    private static string Text(Dictionary<string, object?> row, string key) => row.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    private static Guid Id(Dictionary<string, object?> row) => Guid.TryParse(Text(row, "id"), out var id) ? id : Guid.Empty;
+    private static DateTimeOffset Date(Dictionary<string, object?> row, string key) => DateTimeOffset.TryParse(Text(row, key), out var date) ? date : DateTimeOffset.UtcNow;
+    private static decimal[] Prices(Dictionary<string, object?> row) => row.TryGetValue("prices", out var value) && value is decimal[] prices ? prices : [0, 0, 0];
+}

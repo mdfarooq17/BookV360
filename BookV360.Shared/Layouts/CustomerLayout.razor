@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+<div class="site-shell">
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="BookV360 home">Book<span>V360</span></a>
+        <nav class="site-nav" aria-label="Customer navigation">
+            <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="/events">Explore events</NavLink>
+            <NavLink href="/my-tickets">My tickets</NavLink>
+            <NavLink href="/support">Help &amp; support</NavLink>
+        </nav>
+        <a class="button button-secondary" href="/login">Sign in</a>
+    </header>
+    <main>@Body</main>
+    <footer class="site-footer"><strong>BookV360</strong><span>Visualize your experience before booking.</span></footer>
+</div>

@@ -1,0 +1,44 @@
+@page "/"
+@layout Layouts.CustomerLayout
+@inject HttpClient Http
+<PageTitle>BookV360 | Visualize your experience before booking</PageTitle>
+<section class="hero-section">
+    <div class="hero-copy"><p class="eyebrow">Premium sports experiences</p><h1>See the seat. Feel the moment.</h1><p>Explore remarkable sporting events, preview the stadium and book with confidence.</p><div class="hero-actions"><a class="button button-primary" href="/events">Explore events</a><a class="button button-secondary" href="/support">How it works</a></div></div>
+    <div class="hero-art" aria-label="Sports stadium preview"><span>BOOKV360</span></div>
+</section>
+<section class="section-heading"><div><p class="eyebrow">Curated for you</p><h2>Upcoming events</h2></div><a href="/events">View all events →</a></section>
+@if (loading) { <div class="skeleton-grid"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div> }
+else if (!string.IsNullOrEmpty(error)) { <div class="page-state"><h2>Events are temporarily unavailable</h2><p>@error</p><a class="button button-secondary" href="/events">Try again</a></div> }
+else
+{
+    <div class="event-grid">
+        @foreach (var item in events.Take(3))
+        {
+            <EventCard Id="@Id(item)"
+                       Title='@Text(item, "title")'
+                       Tournament='@Text(item, "tournament")'
+                       Venue='@Text(item, "venue")'
+                       City='@Text(item, "city")'
+                       Sport='@Text(item, "sport")'
+                       Image='@Text(item, "image")'
+                       Starts='@Date(item, "starts")'
+                       Prices="@Prices(item)" />
+        }
+    </div>
+}
+
+@code {
+    private List<Dictionary<string, object?>> events = [];
+    private bool loading = true;
+    private string? error;
+    protected override async Task OnInitializedAsync()
+    {
+        try { var page = await Http.GetFromJsonAsync<EventPage>("api/events?pageSize=3"); events = page?.Items.ToList() ?? []; }
+        catch (Exception ex) { error = "Please try again in a moment."; Console.Error.WriteLine(ex.Message); }
+        finally { loading = false; }
+    }
+    private static string Text(Dictionary<string, object?> row, string key) => row.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    private static Guid Id(Dictionary<string, object?> row) => Guid.TryParse(Text(row, "id"), out var id) ? id : Guid.Empty;
+    private static DateTimeOffset Date(Dictionary<string, object?> row, string key) => DateTimeOffset.TryParse(Text(row, key), out var date) ? date : DateTimeOffset.UtcNow;
+    private static decimal[] Prices(Dictionary<string, object?> row) => row.TryGetValue("prices", out var value) && value is decimal[] prices ? prices : [0, 0, 0];
+}

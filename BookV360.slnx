@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BookV360/BookV360.csproj" />
+  <Project Path="BookV360.API/BookV360.API.csproj" />
+  <Project Path="BookV360.Shared/BookV360.Shared.csproj" />
+<Project Path="BookV360.Business/BookV360.Business.csproj"/><Project Path="BookV360.Data/BookV360.Data.csproj"/><Project Path="BookV360.Models/BookV360.Models.csproj"/></Solution>
