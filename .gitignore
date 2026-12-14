@@ -5,3 +5,14 @@
 appsettings.Local.json
 
 monitoring/prometheus-token.txt
+
+# DevOps sensitive files
+monitoring/prometheus-token.txt
+monitoring/kubernetes-ca.crt
+**/kubeconfig*
+**/secret.yaml
+**/secrets.yaml
+**/secrets.json
+**/.env
+**/.env.*
+*.log
